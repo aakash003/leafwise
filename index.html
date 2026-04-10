@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leafwise">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Leafwise — Read Smarter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --paper: #f5f0e8;
+    --cream: #ede8df;
+    --gold: #c8a96e;
+    --gold-light: #e8d5a3;
+    --rust: #b85c38;
+    --sage: #6b8f71;
+    --mist: #8fa3b1;
+    --shadow: rgba(13,13,13,0.12);
+    --r: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.4s; }
+  .screen.hidden { transform: translateX(100%); opacity: 0; pointer-events: none; }
+  .screen.slide-down { transform: translateY(100%); opacity: 0; pointer-events: none; }
+
+  /* ── HOME ── */
+  #home {
+    background: var(--ink);
+    padding: env(safe-area-inset-top, 44px) 0 env(safe-area-inset-bottom, 34px);
+  }
+
+  .home-header {
+    padding: 28px 24px 0;
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px; color: var(--gold);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--paper); font-style: italic; }
+
+  .streak-pill {
+    background: var(--rust);
+    color: white; font-size: 12px; font-weight: 500;
+    padding: 5px 12px; border-radius: 20px;
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .home-scroll {
+    flex: 1; overflow-y: auto; padding: 24px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 500; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--mist);
+    margin-bottom: 14px;
+  }
+
+  .upload-card {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2a2318 100%);
+    border: 1.5px dashed #3a3020;
+    border-radius: var(--r);
+    padding: 32px 24px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 28px;
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(200,169,110,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .upload-card:active { transform: scale(0.98); }
+  .upload-card.drag-over { border-color: var(--gold); }
+
+  .upload-icon {
+    font-size: 36px; margin-bottom: 10px;
+  }
+  .upload-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; color: var(--paper);
+    margin-bottom: 6px;
+  }
+  .upload-sub { font-size: 13px; color: var(--mist); }
+  .upload-btn {
+    margin-top: 16px;
+    background: var(--gold);
+    color: var(--ink); border: none;
+    padding: 10px 24px; border-radius: 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+  }
+
+  #fileInput { display: none; }
+
+  .books-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .book-card {
+    background: #1a1a1a;
+    border-radius: var(--r);
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .book-card:active { transform: scale(0.97); }
+
+  .book-spine {
+    width: 36px; height: 52px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .book-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px; color: var(--paper);
+    line-height: 1.3;
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .book-meta { font-size: 11px; color: var(--mist); }
+
+  .progress-bar-thin {
+    height: 3px; background: #2a2a2a;
+    border-radius: 3px; margin-top: 10px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--rust));
+    transition: width 0.5s ease;
+  }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--mist); font-size: 14px;
+  }
+
+  /* ── BOOK DETAIL ── */
+  #book-detail { background: var(--paper); }
+
+  .detail-header {
+    padding: calc(env(safe-area-inset-top, 44px) + 12px) 20px 20px;
+    background: var(--ink);
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .back-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.08);
+    border: none; border-radius: 50%;
+    color: var(--paper); font-size: 18px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .detail-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; color: var(--paper);
+    display: -webkit-box; -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .detail-scroll {
+    flex: 1; overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 0 env(safe-area-inset-bottom, 34px);
+  }
+
+  .processing-banner {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .processing-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(200,169,110,0.2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .processing-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px; color: var(--gold); margin-bottom: 4px;
+  }
+  .processing-sub { font-size: 12px; color: var(--mist); }
+
+  .chapter-list { padding: 20px; }
+
+  .chapter-item {
+    background: white;
+    border-radius: var(--r); padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 12px var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .chapter-item:active { transform: scale(0.985); box-shadow: 0 1px 6px var(--shadow); }
+
+  .chapter-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 12px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .chapter-num.done { background: var(--sage); color: white; }
+
+  .chapter-info { flex: 1; }
+  .chapter-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; line-height: 1.3; margin-bottom: 4px;
+  }
+  .chapter-words { font-size: 11px; color: var(--mist); }
+
+  .chapter-badges { display: flex; gap: 6px; margin-top: 8px; }
+  .badge {
+    font-size: 10px; font-weight: 500; padding: 3px 8px;
+    border-radius: 10px;
+  }
+  .badge-sum { background: #e8f4ea; color: var(--sage); }
+  .badge-quiz { background: #fef3e2; color: var(--rust); }
+
+  .chevron { color: var(--mist); font-size: 16px; margin-top: 6px; }
+
+  /* ── SUMMARY VIEW ── */
+  #summary-view {
+    background: var(--paper);
+  }
+
+  .summary-header {
+    padding: calc(env(safe-area-inset-top, 44px) + 12px) 20px 20px;
+    background: var(--ink);
+  }
+
+  .summary-header-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  }
+
+  .summary-chapter-label {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--mist); margin-bottom: 4px;
+  }
+  .summary-chapter-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; color: var(--paper);
+  }
+
+  .tab-row {
+    display: flex; gap: 0;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px; padding: 3px;
+  }
+  .tab-btn {
+    flex: 1; padding: 8px; border: none;
+    background: transparent; color: var(--mist);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    border-radius: 8px; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  .summary-scroll {
+    flex: 1; overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 24px 20px env(safe-area-inset-bottom, 34px);
+  }
+
+  .summary-content { display: none; }
+  .summary-content.active { display: block; }
+
+  .key-insight {
+    background: linear-gradient(135deg, var(--ink) 0%, #1a1a0d 100%);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 var(--r) var(--r) 0;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .key-insight-label {
+    font-size: 10px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .key-insight-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; color: var(--paper);
+    line-height: 1.6; font-style: italic;
+  }
+
+  .summary-para {
+    font-size: 15px; line-height: 1.8;
+    color: #2a2a2a; margin-bottom: 16px;
+  }
+
+  .takeaway-list { margin-top: 20px; }
+  .takeaway-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .takeaway-dot {
+    width: 6px; height: 6px;
+    background: var(--gold); border-radius: 50%;
+    margin-top: 7px; flex-shrink: 0;
+  }
+  .takeaway-text { font-size: 14px; line-height: 1.6; color: #333; }
+
+  /* ── QUIZ ── */
+  .quiz-container { padding: 20px; }
+
+  .quiz-progress-row {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 10px;
+  }
+  .quiz-progress-label { font-size: 12px; color: var(--mist); }
+  .quiz-score-label { font-size: 12px; color: var(--sage); font-weight: 500; }
+
+  .quiz-progress-bar {
+    height: 4px; background: var(--cream);
+    border-radius: 4px; margin-bottom: 24px; overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold), var(--rust));
+    border-radius: 4px; transition: width 0.4s ease;
+  }
+
+  .question-card {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 4px 24px var(--shadow);
+    margin-bottom: 20px;
+    min-height: 120px;
+  }
+
+  .question-type-badge {
+    font-size: 10px; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--mist);
+    margin-bottom: 10px;
+  }
+
+  .question-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px; line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .options-list { margin-top: 16px; }
+
+  .option-btn {
+    width: 100%; text-align: left;
+    background: var(--cream);
+    border: 2px solid transparent;
+    border-radius: 12px; padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink);
+    cursor: pointer; margin-bottom: 10px;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .option-btn:active { transform: scale(0.99); }
+  .option-btn.selected { border-color: var(--mist); background: white; }
+  .option-btn.correct { border-color: var(--sage); background: #e8f4ea; }
+  .option-btn.wrong { border-color: var(--rust); background: #fdf0ec; }
+
+  .option-letter {
+    width: 24px; height: 24px;
+    border-radius: 50%; background: rgba(0,0,0,0.06);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; flex-shrink: 0;
+  }
+
+  .explanation-box {
+    background: var(--cream);
+    border-radius: 12px; padding: 14px 16px;
+    font-size: 13px; line-height: 1.6;
+    color: #444; margin-top: 12px;
+    display: none;
+  }
+  .explanation-box.show { display: block; }
+
+  .next-btn {
+    width: 100%;
+    background: var(--ink); color: var(--paper);
+    border: none; border-radius: 14px;
+    padding: 16px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500;
+    cursor: pointer; display: none;
+    transition: transform 0.15s;
+    margin-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  .next-btn:active { transform: scale(0.98); }
+  .next-btn.show { display: block; }
+
+  /* ── RESULTS ── */
+  .results-screen {
+    padding: 40px 24px;
+    text-align: center;
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+  }
+
+  .results-ring {
+    width: 120px; height: 120px;
+    position: relative; margin: 0 auto 24px;
+  }
+
+  .results-ring svg {
+    transform: rotate(-90deg);
+  }
+
+  .results-ring-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .results-pct {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; font-weight: 700; color: var(--ink);
+  }
+
+  .results-label { font-size: 11px; color: var(--mist); }
+
+  .results-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; margin-bottom: 8px;
+  }
+  .results-sub { font-size: 14px; color: #666; margin-bottom: 32px; }
+
+  .results-actions { display: flex; gap: 12px; width: 100%; }
+  .results-btn {
+    flex: 1; padding: 14px;
+    border-radius: 14px; border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+  }
+  .results-btn-primary { background: var(--ink); color: var(--paper); }
+  .results-btn-secondary { background: var(--cream); color: var(--ink); }
+
+  /* ── LOADING OVERLAY ── */
+  #loading-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--ink);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px;
+    transition: opacity 0.5s;
+  }
+  #loading-overlay.fade-out { opacity: 0; pointer-events: none; }
+
+  .loading-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px; color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .loading-logo span { color: var(--paper); font-style: italic; }
+  .loading-tagline { font-size: 14px; color: var(--mist); margin-bottom: 48px; }
+
+  .loading-bar-wrap {
+    width: 200px; height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px; overflow: hidden;
+  }
+  .loading-bar {
+    height: 100%; background: var(--gold);
+    border-radius: 3px; width: 0;
+    animation: loadBar 2s ease forwards;
+  }
+  @keyframes loadBar { to { width: 100%; } }
+
+  .loading-status {
+    font-size: 12px; color: var(--mist);
+    margin-top: 14px; letter-spacing: 0.5px;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 34px) + 10px);
+    left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--paper);
+    padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; z-index: 200;
+    opacity: 0; transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading-overlay">
+  <div class="loading-logo">Leaf<span>wise</span></div>
+  <div class="loading-tagline">Read smarter, not longer</div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-status" id="loadingStatus">Initializing…</div>
+</div>
+
+<!-- HOME -->
+<div class="screen" id="home">
+  <div class="home-header">
+    <div class="logo">Leaf<span>wise</span></div>
+    <div class="streak-pill" id="streakPill">🔥 <span id="streakCount">0</span> day streak</div>
+  </div>
+
+  <div class="home-scroll">
+    <div class="upload-card" id="uploadCard">
+      <div class="upload-icon">📖</div>
+      <div class="upload-title">Add a new book</div>
+      <div class="upload-sub">Drop a PDF to get summaries & quizzes</div>
+      <button class="upload-btn" id="uploadBtn">Choose PDF</button>
+      <input type="file" id="fileInput" accept=".pdf,application/pdf">
+    </div>
+
+    <div class="section-label">Your Library</div>
+    <div class="books-grid" id="booksGrid">
+      <div class="empty-state" style="grid-column:1/-1">
+        No books yet.<br>Add your first PDF above.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK DETAIL -->
+<div class="screen hidden" id="book-detail">
+  <div class="detail-header">
+    <button class="back-btn" id="backFromDetail">←</button>
+    <div class="detail-title" id="detailTitle">Book Title</div>
+  </div>
+  <div class="detail-scroll">
+    <div id="processingBanner" class="processing-banner" style="display:none">
+      <div class="processing-spinner"></div>
+      <div class="processing-text">Analyzing your book…</div>
+      <div class="processing-sub" id="processingStatus">Extracting text from PDF</div>
+    </div>
+    <div class="chapter-list" id="chapterList"></div>
+  </div>
+</div>
+
+<!-- SUMMARY/QUIZ VIEW -->
+<div class="screen hidden slide-down" id="summary-view">
+  <div class="summary-header">
+    <div class="summary-header-row">
+      <button class="back-btn" id="backFromSummary">←</button>
+      <div>
+        <div class="summary-chapter-label" id="summaryChapterLabel">Chapter 1</div>
+        <div class="summary-chapter-title" id="summaryChapterTitle">Title</div>
+      </div>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tabSummary" onclick="switchTab('summary')">📝 Summary</button>
+      <button class="tab-btn" id="tabQuiz" onclick="switchTab('quiz')">🧠 Quiz</button>
+    </div>
+  </div>
+
+  <div class="summary-scroll" id="summaryScroll">
+    <!-- Summary Tab -->
+    <div class="summary-content active" id="summaryTabContent"></div>
+
+    <!-- Quiz Tab -->
+    <div class="summary-content" id="quizTabContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Service Worker Registration -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+
+<!-- ══ SCRIPTS ══ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs" type="module" id="pdfjs-script"></script>
+
+<script type="module">
+// ── PDF.js setup ──
+import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs';
+
+window.pdfjsLib = pdfjsLib;
+
+// ── DB ──
+const DB_NAME = 'leafwise', DB_VER = 1;
+let db;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('books')) d.createObjectStore('books', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+    };
+    req.onsuccess = e => { db = e.target.result; res(db); };
+    req.onerror = e => rej(e);
+  });
+}
+
+function dbPut(store, val) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(val).onsuccess = e => res(e.target.result);
+    tx.onerror = rej;
+  });
+}
+function dbGetAll(store) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    tx.objectStore(store).getAll().onsuccess = e => res(e.target.result);
+    tx.onerror = rej;
+  });
+}
+function dbGet(store, key) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    tx.objectStore(store).get(key).onsuccess = e => res(e.target.result);
+    tx.onerror = rej;
+  });
+}
+
+// ── STATE ──
+let books = [];
+let currentBook = null;
+let currentChapter = null;
+let currentTab = 'summary';
+let quizState = { questions: [], idx: 0, score: 0, answered: false };
+let streak = 0;
+
+// ── UTILS ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function setScreen(id, fromRight = true) {
+  document.querySelectorAll('.screen').forEach(s => {
+    if (s.id === id) {
+      s.classList.remove('hidden', 'slide-down');
+    } else {
+      if (id === 'summary-view') {
+        if (s.id !== 'book-detail') s.classList.add('hidden');
+        document.getElementById('summary-view').classList.remove('hidden');
+        document.getElementById('summary-view').classList.remove('slide-down');
+      } else {
+        s.classList.add(fromRight ? 'hidden' : 'slide-down');
+      }
+    }
+  });
+}
+
+const BOOK_COLORS = ['#3d5a80','#8b4513','#2d6a4f','#7b2d8b','#8b6914','#1a535c','#6b2d3e','#2d4a6e'];
+const BOOK_EMOJIS = ['📗','📘','📕','📙','📓','📔','📒','📚'];
+
+// ── PDF PARSING & TEXT EXTRACTION ──
+async function extractTextFromPDF(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pages = [];
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const pageText = textContent.items.map(item => item.str).join(' ');
+    pages.push({ pageNum: i, text: pageText });
+  }
+  return pages;
+}
+
+// ── CHAPTER DETECTION ──
+function detectChapters(pages) {
+  const fullText = pages.map(p => p.text).join('\n');
+  const lines = fullText.split(/\n|\. /);
+  const chapters = [];
+
+  // Heuristics: short lines that look like headings
+  const chapterPatterns = [
+    /^(chapter\s+\d+[\s:.-]*)(.*)/i,
+    /^(\d+[\s:.-]+)([A-Z][^\n]{3,60})$/,
+    /^(part\s+\d+[\s:.-]*)(.*)/i,
+    /^(section\s+\d+[\s:.-]*)(.*)/i,
+  ];
+
+  let currentChapterText = '';
+  let currentChapterTitle = 'Introduction';
+  let currentStart = 0;
+  let chapterNum = 0;
+
+  const allText = pages.map(p => p.text).join('\n');
+  const lineArray = allText.split('\n');
+
+  // First pass: find chapter headers
+  const chapterIndices = [];
+  lineArray.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+
+    for (const pat of chapterPatterns) {
+      const m = trimmed.match(pat);
+      if (m) {
+        const title = (m[2] || m[1] || trimmed).trim();
+        if (title.length > 2 && title.length < 100) {
+          chapterIndices.push({ idx, title: trimmed });
+        }
+        break;
+      }
+    }
+  });
+
+  if (chapterIndices.length < 2) {
+    // Fallback: split by pages into chunks of ~20 pages
+    const chunkSize = Math.max(1, Math.ceil(pages.length / 8));
+    const chunks = [];
+    for (let i = 0; i < pages.length; i += chunkSize) {
+      chunks.push({
+        title: `Part ${chunks.length + 1}`,
+        text: pages.slice(i, i + chunkSize).map(p => p.text).join(' '),
+        wordCount: 0
+      });
+    }
+    chunks.forEach(c => { c.wordCount = c.text.split(/\s+/).length; });
+    return chunks.filter(c => c.wordCount > 50);
+  }
+
+  // Build chapters from found headings
+  const result = [];
+  for (let i = 0; i < chapterIndices.length; i++) {
+    const start = chapterIndices[i].idx;
+    const end = i + 1 < chapterIndices.length ? chapterIndices[i + 1].idx : lineArray.length;
+    const text = lineArray.slice(start + 1, end).join(' ').trim();
+    if (text.split(/\s+/).length > 30) {
+      result.push({
+        title: chapterIndices[i].title,
+        text,
+        wordCount: text.split(/\s+/).length
+      });
+    }
+  }
+
+  return result.length > 0 ? result : [{
+    title: 'Full Book',
+    text: allText,
+    wordCount: allText.split(/\s+/).length
+  }];
+}
+
+// ── NLP HELPERS (pure JS, no external AI) ──
+
+// TF-IDF style keyword extraction
+function extractKeywords(text, topN = 10) {
+  const stopWords = new Set(['the','a','an','and','or','but','in','on','at','to','for','of','with','by','from','is','are','was','were','be','been','has','have','had','do','does','did','will','would','could','should','may','might','it','its','this','that','these','those','he','she','they','we','you','i','me','him','her','them','us','his','her','their','our','your','my','as','so','if','then','than','when','where','who','what','which','not','no','can','also','just','more','about','into','through','after','before','over','under','such','there','here','up','out','all','any','some','each','other','only','even','both','few','many','much','most','other','per','since','while','though','although','because','however','therefore','thus']);
+
+  const words = text.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !stopWords.has(w));
+  const freq = {};
+  words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+
+  return Object.entries(freq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, topN)
+    .map(([word]) => word);
+}
+
+// Extract key sentences (extractive summarization)
+function extractiveSummarize(text, numSentences = 5) {
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
+  if (sentences.length <= numSentences) return sentences.join(' ');
+
+  const keywords = extractKeywords(text, 20);
+
+  // Score sentences by keyword density + position
+  const scored = sentences.map((sent, idx) => {
+    const sentLower = sent.toLowerCase();
+    let score = keywords.filter(kw => sentLower.includes(kw)).length;
+    // Bonus for early sentences
+    if (idx < sentences.length * 0.2) score += 2;
+    // Prefer medium-length sentences
+    const words = sent.split(/\s+/).length;
+    if (words >= 10 && words <= 40) score += 1;
+    return { sent: sent.trim(), score, idx };
+  });
+
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, numSentences)
+    .sort((a, b) => a.idx - b.idx) // restore order
+    .map(s => s.sent)
+    .join(' ');
+}
+
+// Generate bullet-point insights
+function extractInsights(text) {
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
+  const keywords = extractKeywords(text, 30);
+
+  const insights = sentences
+    .filter(s => {
+      const sLower = s.toLowerCase();
+      const kwCount = keywords.filter(kw => sLower.includes(kw)).length;
+      const wordCount = s.split(/\s+/).length;
+      return kwCount >= 2 && wordCount >= 8 && wordCount <= 35;
+    })
+    .slice(0, 5)
+    .map(s => s.trim());
+
+  if (insights.length < 3) {
+    // Fallback: take evenly distributed sentences
+    const step = Math.floor(sentences.length / 4);
+    return [0, step, step*2, step*3].map(i => (sentences[i] || '').trim()).filter(Boolean).slice(0, 4);
+  }
+
+  return insights;
+}
+
+// ── QUIZ GENERATION (pure JS) ──
+function generateQuizQuestions(text, chapterTitle, numQ = 5) {
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
+  const keywords = extractKeywords(text, 25);
+  const questions = [];
+
+  // Strategy 1: Fill-in-the-blank with keywords
+  const kwSentences = sentences.filter(s => {
+    const sLower = s.toLowerCase();
+    return keywords.some(kw => sLower.includes(kw)) &&
+           s.split(/\s+/).length >= 8 &&
+           s.split(/\s+/).length <= 30;
+  });
+
+  for (let i = 0; i < Math.min(2, kwSentences.length); i++) {
+    const sent = kwSentences[i * Math.floor(kwSentences.length / 3) || 0];
+    if (!sent) continue;
+
+    // Find a keyword in the sentence
+    const sentLower = sent.toLowerCase();
+    const kw = keywords.find(k => sentLower.includes(k));
+    if (!kw) continue;
+
+    // Create blank
+    const regex = new RegExp(`\\b${kw}\\b`, 'i');
+    const question = sent.replace(regex, '______');
+
+    // Distractors: other keywords
+    const distractors = keywords.filter(k => k !== kw).slice(0, 3);
+    if (distractors.length < 3) continue;
+
+    const options = shuffle([kw, ...distractors]);
+    questions.push({
+      type: 'fill-blank',
+      question: `Complete the sentence: "${question}"`,
+      options,
+      correct: options.indexOf(kw),
+      explanation: `The original sentence: "${sent.trim()}"`
+    });
+  }
+
+  // Strategy 2: True/False questions
+  const factSentences = sentences.filter(s =>
+    s.split(/\s+/).length >= 10 &&
+    s.split(/\s+/).length <= 25 &&
+    /\bis\b|\bare\b|\bwas\b|\bwere\b/i.test(s)
+  );
+
+  for (let i = 0; i < Math.min(2, factSentences.length); i++) {
+    const sent = factSentences[i * 2] || factSentences[0];
+    if (!sent) break;
+
+    const isTrue = Math.random() > 0.4;
+    let questionSent = sent.trim();
+    let correct = 0; // True
+
+    if (!isTrue) {
+      // Modify sentence to make it false by swapping a keyword
+      const sWords = questionSent.split(/\s+/);
+      const kw = keywords.find(k => questionSent.toLowerCase().includes(k));
+      const altKw = keywords.find(k => k !== kw && !questionSent.toLowerCase().includes(k));
+      if (kw && altKw) {
+        questionSent = questionSent.replace(new RegExp(`\\b${kw}\\b`, 'i'), altKw);
+        correct = 1; // False
+      } else {
+        correct = 0;
+      }
+    }
+
+    questions.push({
+      type: 'true-false',
+      question: questionSent,
+      options: ['True', 'False'],
+      correct,
+      explanation: isTrue ? `This is accurate based on the text.` : `This statement has been modified from the original text.`
+    });
+  }
+
+  // Strategy 3: Concept question about chapter
+  const topKw = keywords.slice(0, 5);
+  if (topKw.length >= 4) {
+    const mainTopic = topKw[0];
+    const distractors = topKw.slice(1, 4);
+    const wrongAnswers = keywords.slice(8, 11);
+
+    if (wrongAnswers.length >= 1) {
+      questions.push({
+        type: 'concept',
+        question: `Which concept is most central to this chapter's discussion?`,
+        options: shuffle([mainTopic, ...wrongAnswers.slice(0, 3)]),
+        correct: 0, // will be fixed after shuffle below
+        explanation: `"${mainTopic}" appears most frequently and is central to the chapter's themes.`,
+        correctWord: mainTopic
+      });
+    }
+  }
+
+  // Fix correct index for concept questions after shuffle
+  questions.forEach(q => {
+    if (q.correctWord) {
+      q.correct = q.options.findIndex(o => o.toLowerCase() === q.correctWord.toLowerCase());
+      if (q.correct === -1) q.correct = 0;
+      delete q.correctWord;
+    }
+  });
+
+  return questions.slice(0, numQ);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── PROCESS BOOK ──
+async function processBook(file) {
+  const bookId = Date.now().toString();
+  const colorIdx = books.length % BOOK_COLORS.length;
+
+  const book = {
+    id: bookId,
+    name: file.name.replace(/\.pdf$/i, ''),
+    color: BOOK_COLORS[colorIdx],
+    emoji: BOOK_EMOJIS[colorIdx],
+    chapters: [],
+    progress: 0,
+    addedAt: Date.now()
+  };
+
+  books.push(book);
+  renderBooks();
+  openBookDetail(book);
+
+  document.getElementById('processingBanner').style.display = 'block';
+  document.getElementById('processingStatus').textContent = 'Extracting text from PDF…';
+
+  try {
+    const pages = await extractTextFromPDF(file);
+    document.getElementById('processingStatus').textContent = 'Detecting chapters…';
+
+    const rawChapters = detectChapters(pages);
+    document.getElementById('processingStatus').textContent = `Found ${rawChapters.length} chapters. Generating summaries…`;
+
+    for (let i = 0; i < rawChapters.length; i++) {
+      const ch = rawChapters[i];
+      document.getElementById('processingStatus').textContent = `Summarizing chapter ${i + 1}/${rawChapters.length}…`;
+
+      // Generate summary
+      const summaryText = extractiveSummarize(ch.text, 6);
+      const insights = extractInsights(ch.text);
+      const keywords = extractKeywords(ch.text, 8);
+
+      // Generate quiz
+      const questions = generateQuizQuestions(ch.text, ch.title, 5);
+
+      book.chapters.push({
+        id: i,
+        title: ch.title,
+        wordCount: ch.wordCount,
+        summary: summaryText,
+        insights,
+        keywords,
+        questions,
+        quizDone: false,
+        quizScore: 0
+      });
+
+      // Small yield to prevent UI freeze
+      await new Promise(r => setTimeout(r, 20));
+    }
+
+    book.processed = true;
+    await dbPut('books', book);
+
+    document.getElementById('processingBanner').style.display = 'none';
+    renderChapterList(book);
+    renderBooks();
+    showToast(`✅ ${rawChapters.length} chapters ready!`);
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById('processingStatus').textContent = 'Error processing PDF. Try another file.';
+    showToast('⚠️ Could not read this PDF');
+  }
+}
+
+// ── RENDER ──
+function renderBooks() {
+  const grid = document.getElementById('booksGrid');
+  if (books.length === 0) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No books yet.<br>Add your first PDF above.</div>';
+    return;
+  }
+
+  grid.innerHTML = books.map(b => {
+    const total = b.chapters.length;
+    const done = b.chapters.filter(c => c.quizDone).length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    return `
+    <div class="book-card" onclick="openBookDetail(books.find(bk=>bk.id==='${b.id}'))">
+      <div class="book-spine" style="background:${b.color}20; color:${b.color}">${b.emoji}</div>
+      <div class="book-title">${escHtml(b.name)}</div>
+      <div class="book-meta">${total} chapter${total !== 1 ? 's' : ''}</div>
+      <div class="progress-bar-thin">
+        <div class="progress-bar-fill" style="width:${pct}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function openBookDetail(book) {
+  currentBook = book;
+  document.getElementById('detailTitle').textContent = book.name;
+
+  if (!book.processed) {
+    document.getElementById('processingBanner').style.display = 'block';
+    document.getElementById('chapterList').innerHTML = '';
+  } else {
+    document.getElementById('processingBanner').style.display = 'none';
+    renderChapterList(book);
+  }
+
+  setScreen('book-detail');
+}
+
+function renderChapterList(book) {
+  const list = document.getElementById('chapterList');
+  if (!book.chapters.length) {
+    list.innerHTML = '<div class="empty-state">No chapters detected.</div>';
+    return;
+  }
+
+  list.innerHTML = book.chapters.map((ch, i) => `
+    <div class="chapter-item" onclick="openChapter(${i})">
+      <div class="chapter-num ${ch.quizDone ? 'done' : ''}">${ch.quizDone ? '✓' : i + 1}</div>
+      <div class="chapter-info">
+        <div class="chapter-name">${escHtml(ch.title)}</div>
+        <div class="chapter-words">${(ch.wordCount || 0).toLocaleString()} words</div>
+        <div class="chapter-badges">
+          <span class="badge badge-sum">📝 Summary</span>
+          ${ch.questions && ch.questions.length ? `<span class="badge badge-quiz">🧠 ${ch.questions.length}Q Quiz</span>` : ''}
+          ${ch.quizDone ? `<span class="badge badge-sum">Score: ${ch.quizScore}%</span>` : ''}
+        </div>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+  `).join('');
+}
+
+window.openChapter = function(idx) {
+  currentChapter = currentBook.chapters[idx];
+  document.getElementById('summaryChapterLabel').textContent = `Chapter ${idx + 1} of ${currentBook.chapters.length}`;
+  document.getElementById('summaryChapterTitle').textContent = currentChapter.title;
+
+  switchTab('summary');
+  setScreen('summary-view');
+};
+
+window.switchTab = function(tab) {
+  currentTab = tab;
+  document.getElementById('tabSummary').classList.toggle('active', tab === 'summary');
+  document.getElementById('tabQuiz').classList.toggle('active', tab === 'quiz');
+  document.getElementById('summaryTabContent').classList.toggle('active', tab === 'summary');
+  document.getElementById('quizTabContent').classList.toggle('active', tab === 'quiz');
+
+  if (tab === 'summary') renderSummaryContent();
+  else renderQuizContent();
+};
+
+function renderSummaryContent() {
+  const ch = currentChapter;
+  const container = document.getElementById('summaryTabContent');
+
+  const firstInsight = ch.insights && ch.insights[0] ? ch.insights[0] : ch.summary.substring(0, 150);
+
+  container.innerHTML = `
+    <div class="key-insight">
+      <div class="key-insight-label">✦ Key Insight</div>
+      <div class="key-insight-text">"${escHtml(firstInsight)}"</div>
+    </div>
+
+    <p class="summary-para">${escHtml(ch.summary)}</p>
+
+    <div class="section-label" style="margin-top:24px">Key Takeaways</div>
+    <div class="takeaway-list">
+      ${(ch.insights || []).slice(0, 5).map(ins => `
+        <div class="takeaway-item">
+          <div class="takeaway-dot"></div>
+          <div class="takeaway-text">${escHtml(ins)}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    ${ch.keywords && ch.keywords.length ? `
+    <div class="section-label" style="margin-top:24px">Key Concepts</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding-bottom:32px">
+      ${ch.keywords.map(kw => `<span style="background:var(--cream);padding:6px 12px;border-radius:20px;font-size:12px;color:var(--ink)">${escHtml(kw)}</span>`).join('')}
+    </div>` : ''}
+  `;
+  document.getElementById('summaryScroll').scrollTop = 0;
+}
+
+function renderQuizContent() {
+  const ch = currentChapter;
+  const container = document.getElementById('quizTabContent');
+
+  if (!ch.questions || ch.questions.length === 0) {
+    container.innerHTML = `<div class="empty-state" style="padding:60px 20px">Not enough text to generate questions for this chapter.</div>`;
+    return;
+  }
+
+  quizState = {
+    questions: ch.questions,
+    idx: 0,
+    score: 0,
+    answered: false
+  };
+
+  renderCurrentQuestion();
+}
+
+function renderCurrentQuestion() {
+  const container = document.getElementById('quizTabContent');
+  const q = quizState.questions;
+  const idx = quizState.idx;
+
+  if (idx >= q.length) {
+    // Show results
+    const pct = Math.round((quizState.score / q.length) * 100);
+    const emoji = pct >= 80 ? '🏆' : pct >= 60 ? '👍' : '📚';
+    const msg = pct >= 80 ? 'Excellent mastery!' : pct >= 60 ? 'Good progress!' : 'Keep reading!';
+
+    // Save score
+    currentChapter.quizDone = true;
+    currentChapter.quizScore = pct;
+    dbPut('books', currentBook);
+    renderChapterList(currentBook);
+
+    // Ring circumference = 2π * 46 ≈ 289
+    const circ = 289;
+    const filled = circ * (pct / 100);
+
+    container.innerHTML = `
+      <div class="results-screen">
+        <div class="results-ring">
+          <svg width="120" height="120" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="46" fill="none" stroke="var(--cream)" stroke-width="8"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="var(--gold)" stroke-width="8"
+              stroke-dasharray="${filled} ${circ}" stroke-linecap="round"/>
+          </svg>
+          <div class="results-ring-text">
+            <div class="results-pct">${pct}%</div>
+            <div class="results-label">score</div>
+          </div>
+        </div>
+        <div class="results-title">${emoji} ${msg}</div>
+        <div class="results-sub">${quizState.score} of ${q.length} correct</div>
+        <div class="results-actions">
+          <button class="results-btn results-btn-secondary" onclick="retryQuiz()">Retry</button>
+          <button class="results-btn results-btn-primary" onclick="switchTab('summary')">📝 Summary</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('summaryScroll').scrollTop = 0;
+    return;
+  }
+
+  const curr = q[idx];
+  const letters = ['A','B','C','D'];
+  const pct = Math.round((idx / q.length) * 100);
+
+  container.innerHTML = `
+    <div class="quiz-container">
+      <div class="quiz-progress-row">
+        <div class="quiz-progress-label">Question ${idx + 1} of ${q.length}</div>
+        <div class="quiz-score-label">Score: ${quizState.score}</div>
+      </div>
+      <div class="quiz-progress-bar">
+        <div class="quiz-progress-fill" style="width:${pct}%"></div>
+      </div>
+
+      <div class="question-card">
+        <div class="question-type-badge">${curr.type === 'fill-blank' ? 'Fill in the blank' : curr.type === 'true-false' ? 'True or False' : 'Concept Check'}</div>
+        <div class="question-text">${escHtml(curr.question)}</div>
+      </div>
+
+      <div class="options-list">
+        ${curr.options.map((opt, oi) => `
+          <button class="option-btn" id="opt-${oi}" onclick="selectAnswer(${oi})">
+            <span class="option-letter">${letters[oi] || oi+1}</span>
+            ${escHtml(opt)}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="explanation-box" id="explanationBox">${escHtml(curr.explanation || '')}</div>
+
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">
+        ${idx + 1 === q.length ? 'See Results →' : 'Next Question →'}
+      </button>
+    </div>
+  `;
+  document.getElementById('summaryScroll').scrollTop = 0;
+}
+
+window.selectAnswer = function(choiceIdx) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+
+  const curr = quizState.questions[quizState.idx];
+  const isCorrect = choiceIdx === curr.correct;
+  if (isCorrect) quizState.score++;
+
+  // Style buttons
+  curr.options.forEach((_, i) => {
+    const btn = document.getElementById(`opt-${i}`);
+    if (!btn) return;
+    if (i === curr.correct) btn.classList.add('correct');
+    else if (i === choiceIdx) btn.classList.add('wrong');
+    btn.style.pointerEvents = 'none';
+  });
+
+  const expBox = document.getElementById('explanationBox');
+  if (expBox) expBox.classList.add('show');
+
+  const nextBtn = document.getElementById('nextBtn');
+  if (nextBtn) nextBtn.classList.add('show');
+};
+
+window.nextQuestion = function() {
+  quizState.idx++;
+  quizState.answered = false;
+  renderCurrentQuestion();
+};
+
+window.retryQuiz = function() {
+  quizState.idx = 0;
+  quizState.score = 0;
+  quizState.answered = false;
+  renderCurrentQuestion();
+};
+
+// ── STREAK ──
+async function updateStreak() {
+  const today = new Date().toDateString();
+  const meta = await dbGet('meta', 'streak') || { key: 'streak', count: 0, lastDate: '' };
+
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (meta.lastDate === today) {
+    streak = meta.count;
+  } else if (meta.lastDate === yesterday) {
+    meta.count++;
+    meta.lastDate = today;
+    streak = meta.count;
+    await dbPut('meta', meta);
+  } else if (meta.lastDate !== today) {
+    meta.count = 1;
+    meta.lastDate = today;
+    streak = 1;
+    await dbPut('meta', meta);
+  }
+
+  document.getElementById('streakCount').textContent = streak;
+}
+
+// ── INIT ──
+async function init() {
+  document.getElementById('loadingStatus').textContent = 'Opening library…';
+  await openDB();
+
+  document.getElementById('loadingStatus').textContent = 'Loading your books…';
+  books = await dbGetAll('books');
+
+  await updateStreak();
+  renderBooks();
+
+  // Hide loader
+  setTimeout(() => {
+    document.getElementById('loading-overlay').classList.add('fade-out');
+    setTimeout(() => document.getElementById('loading-overlay').remove(), 600);
+  }, 2200);
+
+  // File upload
+  const fileInput = document.getElementById('fileInput');
+  const uploadCard = document.getElementById('uploadCard');
+  const uploadBtn = document.getElementById('uploadBtn');
+
+  uploadBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+  uploadCard.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) processBook(file);
+    fileInput.value = '';
+  });
+
+  // Drag & Drop
+  uploadCard.addEventListener('dragover', e => { e.preventDefault(); uploadCard.classList.add('drag-over'); });
+  uploadCard.addEventListener('dragleave', () => uploadCard.classList.remove('drag-over'));
+  uploadCard.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadCard.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') processBook(file);
+    else showToast('Please drop a PDF file');
+  });
+
+  // Navigation
+  document.getElementById('backFromDetail').addEventListener('click', () => setScreen('home', false));
+  document.getElementById('backFromSummary').addEventListener('click', () => {
+    setScreen('book-detail');
+    document.getElementById('summary-view').classList.add('slide-down');
+  });
+
+  // Make books accessible globally
+  window.books = books;
+}
+
+init();
+</script>
+
+</body>
+</html>
